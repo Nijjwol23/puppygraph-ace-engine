@@ -1,0 +1,11 @@
+apiVersion: ecosystem.awc.cloudera.com/v1alpha9
+kind: ImageCatalog
+metadata:
+  name: puppygraph-images-0-2-0
+spec:
+  images:
+    - id: puppygraph
+      # Container image for PuppyGraph pods (must be linux/amd64 for typical cloud workers)
+      registry: "<REGISTRY_HOST>"
+      repository: "<REGISTRY_NAMESPACE>/puppygraph/puppygraph"
+      tag: "0.111"

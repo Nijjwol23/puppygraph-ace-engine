@@ -1,0 +1,11 @@
+apiVersion: ecosystem.awc.cloudera.com/v1alpha9
+kind: ChartCatalog
+metadata:
+  name: puppygraph-charts-0-2-0
+spec:
+  charts:
+    - id: puppygraph
+      # OCI registry hosting the mirrored PuppyGraph Helm chart (partner publishes here)
+      registry: "<REGISTRY_HOST>"
+      repository: "<REGISTRY_NAMESPACE>/charts/puppygraph"
+      version: "0.2.0"

@@ -1,0 +1,15 @@
+apiVersion: ecosystem.awc.cloudera.com/v1alpha9
+kind: EngineInstance
+metadata:
+  name: puppygraph
+spec:
+  engine: puppygraph-plugin
+  version: "0.2.0"
+  config:
+    leaderReplicas: 1
+    computeReplicas: 1
+    dataReplicationNum: 1
+    storageSize: "100Gi"
+    priorityIpCidr: ""
+    username: "puppygraph"
+    password: "changeme"

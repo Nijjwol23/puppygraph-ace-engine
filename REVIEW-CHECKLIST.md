@@ -10,11 +10,11 @@ Please review this ACE engine package against **PuppyGraph 1.0** (released recen
 
 | Item | Current in repo | Your recommendation for 1.0 |
 |------|-----------------|------------------------------|
-| Marketplace / engine `displayVersion` | `0.2.0` | |
-| Helm chart version (`chartcatalog.yaml`) | `0.2.0` | |
-| Container image tag (`imagecatalog.yaml`) | `0.111` | |
-| Catalog resource names | `puppygraph-charts-0-2-0`, `puppygraph-images-0-2-0` | New names for 1.0? |
-| Upstream chart URL / repo changes | puppygraph-helm-chart 0.2.0 track | |
+| Marketplace / engine `displayVersion` | `0.2.0` | `1.0.0` |
+| Helm chart version (`chartcatalog.yaml`) | `0.2.0` | `1.0.0` |
+| Container image tag (`imagecatalog.yaml`) | `0.111` | `1.1.0` |
+| Catalog resource names | `puppygraph-charts-0-2-0`, `puppygraph-images-0-2-0` | `puppygraph-charts-1-0-0`, `puppygraph-images-1-0-0` for 1.0 version compatibility |
+| Upstream chart URL / repo changes | puppygraph-helm-chart 0.2.0 track | puppygraph-helm-chart 1.0.0 track |
 
 ---
 
@@ -22,9 +22,9 @@ Please review this ACE engine package against **PuppyGraph 1.0** (released recen
 
 | Field | Current | Suggested change? |
 |-------|---------|-------------------|
-| `spec.displayName` | PuppyGraph | |
-| `spec.description` | Graph query via Helm on AWC | |
-| `requires-embedded-registry` annotation | `true` | Still required? |
+| `spec.displayName` | PuppyGraph | No change |
+| `spec.description` | Graph query via Helm on AWC | "PuppyGraph zero-ETL graph query engine." |
+| `requires-embedded-registry` annotation | `true` | No change |
 
 ---
 
@@ -32,15 +32,13 @@ Please review this ACE engine package against **PuppyGraph 1.0** (released recen
 
 | Property | Default | Still valid in 1.0? | Notes |
 |----------|---------|---------------------|-------|
-| `leaderReplicas` | 1 | | |
-| `computeReplicas` | 1 | | |
-| `dataReplicationNum` | 1 | | Must be ≤ computeReplicas |
-| `storageSize` | 200Gi | | |
-| `priorityIpCidr` | "" | | Required for your product? |
-| `username` | puppygraph | | |
-| `password` | changeme | | OK for marketplace default? |
-
-**Missing fields for 1.0?** (e.g. catalog connection, license, JVM opts, ingress toggles)
+| `leaderReplicas` | 1 | Yes | Valid for minimal deployment; 3 recommended for prod/HA |
+| `computeReplicas` | 1 | Yes | Valid for minimal deployment; 3 recommended for prod/HA |
+| `dataReplicationNum` | 1 | Yes | |
+| `storageSize` | 200Gi | Yes | |
+| `priorityIpCidr` | "" | Yes | |
+| `username` | puppygraph | Yes | No change |
+| `password` | changeme | Yes | No change |
 
 ---
 
@@ -58,10 +56,10 @@ service.proxy.type: ClusterIP
 
 | Question | Answer |
 |----------|--------|
-| Chart 1.0 `values.yaml` structure changed? | |
-| Env var names changed? | |
-| New required values not exposed in schema? | |
-| Image repository path key still `values.image.repository` + `tag`? | |
+| Chart 1.0 `values.yaml` structure changed? | Yes. `service.proxy` replaced by `service.controlplane` + `service.query`; new `controlplane` block added. |
+| Env var names changed? | Remove `env.leader.LEADER_NODE_COUNT` and `COMPUTE_NODE_COUNT` from our ConfigMap. |
+| New required values not exposed in schema? | Change `service.proxy.type` to `service.controlplane.type: ClusterIP`. `AUTHENTICATION_JWT_SECRETKEY` is missing from the secrets block. See [manual Kubernetes deployment docs](https://docs.puppygraph.com/installation/cluster-deployment/#manual-kubernetes-deployment) for reference. |
+| Image repository path key still `values.image.repository` + `tag`? | Yes, unchanged. |
 
 ---
 
@@ -69,11 +67,11 @@ service.proxy.type: ClusterIP
 
 | Item | Current | Still correct for 1.0? |
 |------|---------|------------------------|
-| UI URL pattern | `puppygraph-<ns>.apps.<cluster-domain>` | |
-| Backend service | `<name>-cluster-proxy:8081` | |
-| Gateway | `default-awc` / `istio-ingress` | |
-| `AuthConfig` meshMode | Ambient | |
-| `enableAWCAuth` | false | |
+| UI URL pattern | `puppygraph-<ns>.apps.<cluster-domain>` | Yes — AWC-side hostname convention, unrelated to the chart |
+| Backend service | `<name>-cluster-proxy:8081` | No. Swap to <name>-controlplane-service:8081 in both provides.endpoint and the HTTPRoute backendRef. No new routing needed. |
+| Gateway | `default-awc` / `istio-ingress` | Yes |
+| `AuthConfig` meshMode | Ambient | Yes, no interaction with the chart's internal auth |
+| `enableAWCAuth` | false | Yes, no interaction with the chart's internal auth |
 
 ---
 
@@ -81,9 +79,9 @@ service.proxy.type: ClusterIP
 
 | Item | Current | Recommendation |
 |------|---------|----------------|
-| Health check | Flux `HelmRelease` Ready only | Should we also check app HTTP health? |
-| Helm install timeout | 15m | Sufficient for 1.0 image size? |
-| Install retries | 3 | |
+| Health check | Flux `HelmRelease` Ready only | No addition needed. |
+| Helm install timeout | 15m | Yes |
+| Install retries | 3 | No change |
 
 ---
 
@@ -91,9 +89,9 @@ service.proxy.type: ClusterIP
 
 | Field | Current | Suggested 1.0 text |
 |-------|---------|-------------------|
-| `spec.description` | Query relational and lakehouse… | |
-| `spec.owner` | PuppyGraph | |
-| `displayVersion` in versionMatrix | 0.2.0 | |
+| `spec.description` | Query relational and lakehouse… | No change |
+| `spec.owner` | PuppyGraph | No change |
+| `displayVersion` in versionMatrix | 0.2.0 | `1.0.0`, matching `engine.yaml`'s versionCatalog displayName |
 
 ---
 
@@ -101,14 +99,12 @@ service.proxy.type: ClusterIP
 
 | Requirement | Current | Correct for 1.0? |
 |-------------|---------|------------------|
-| Min CPU per worker node | 16 | |
-| Min memory per worker node | 64Gi | |
-| Default worker count | 2 | |
-| Min worker count | 1 | |
-| Default node disk | 200Gi | |
-| GPU | false | |
-
-**Pod resource requests in chart 1.0:** Do they still require 16 CPU / 64Gi per leader/compute pod?
+| Min CPU per worker node | 16 | No change |
+| Min memory per worker node | 64Gi | No change |
+| Default worker count | 2 | No change |
+| Min worker count | 1 | No change |
+| Default node disk | 200Gi | No change |
+| GPU | false | No change |
 
 ---
 
@@ -116,9 +112,9 @@ service.proxy.type: ClusterIP
 
 | Question | Response |
 |----------|----------|
-| Preferred OCI layout for chart? (`<ns>/charts/puppygraph`) | |
-| Preferred image path? (`<ns>/puppygraph/puppygraph` vs `<ns>/images/puppygraph`) | |
-| Supported architectures | amd64 only? multi-arch manifest? |
+| Preferred OCI layout for chart? (`<ns>/charts/puppygraph`) | Keep existing 0.2.0 convention |
+| Preferred image path? (`<ns>/puppygraph/puppygraph` vs `<ns>/images/puppygraph`) | Keep existing 0.2.0 convention (`<ns>/puppygraph/puppygraph`) |
+| Supported architectures | amd64-only (AVX2 required); no multi-arch manifest needed |
 
 ---
 
@@ -126,8 +122,8 @@ service.proxy.type: ClusterIP
 
 | Question | Response |
 |----------|----------|
-| Does ACE operator need extra permissions for 1.0 template? | |
-| Any resources moved from Helm to raw manifests? | |
+| Does ACE operator need extra permissions for 1.0 template? | No |
+| Any resources moved from Helm to raw manifests? | No |
 
 ---
 
@@ -146,8 +142,8 @@ These are **platform integration** lessons, not necessarily PuppyGraph product c
 
 | Reviewer | Role | Date | Approved / changes needed |
 |----------|------|------|---------------------------|
-| | PuppyGraph engineering | | |
-| | PuppyGraph product | | |
+| Danfeng Xu | PuppyGraph engineering | 2026-07-17 | |
+| Jaz Ku | PuppyGraph product | 2026-07-17 | |
 | | Cloudera AWC integration | | |
 
 **Please return:** Updated YAML snippets or a PR against this folder with 1.0-aligned specs.

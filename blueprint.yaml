@@ -5,31 +5,31 @@ metadata:
 spec:
   owner: "PuppyGraph"
   displayName: "PuppyGraph"
-  description: "Query relational and lakehouse data as a graph without ETL. Deploys PuppyGraph via Helm on AWC."
+  description: "Query relational and lakehouse data as a graph without ETL. Deploys PuppyGraph 1.x via Helm on AWC."
 
   versionMatrix:
-    - displayVersion: "0.2.0"
+    - displayVersion: "1.1.0"
       instances:
         - name: "puppygraph"
-          version: "0.2.0"
+          version: "1.1.0"
 
   instances:
     - name: "puppygraph"
       engine: "puppygraph-plugin"
 
   cluster:
-    # Use an exact Kubernetes version supported by the target AWC/Taikun environment (not a semver range).
+    # Use an exact Kubernetes version supported by your AWC/Taikun environment.
     kubernetesVersion: "<KUBERNETES_VERSION>"
 
     nodeGroups:
       - id: "puppygraph-compute"
         category: "worker"
         displayName: "PuppyGraph Nodes"
-        description: "Nodes for PuppyGraph leader and compute workloads"
+        description: "Nodes for PuppyGraph controlplane, leader, and compute workloads"
         nodeCount:
           default: 2
           minimum: 1
-          hint: "Use 1 node for minimal dev (single leader + single compute); 3+ for HA"
+          hint: "Use 1 node for minimal dev; 3+ for HA"
         resources:
           minimum:
             cpu: "16"
@@ -39,9 +39,9 @@ spec:
             cpu: "16"
             memory: "64Gi"
             hasGPU: false
-          hint: "Matches PuppyGraph chart defaults; reduce only for non-production trials with vendor guidance"
+          hint: "Compute pods request up to 64Gi; use r6i.8xlarge or equivalent"
         storage:
           disk:
             default: "200Gi"
             minimum: "100Gi"
-            hint: "Node disk plus PuppyGraph PVC (storage.size); size for expected graph metadata volume"
+            hint: "Node disk plus PuppyGraph PVC (storage.size)"

@@ -1,56 +1,24 @@
 # PuppyGraph ACE Engine for Cloudera Anywhere Cloud (AWC)
 
-ACE plugin that packages **PuppyGraph 1.1.0** for deployment through the **AWC Marketplace**.
+Public ACE plugin packaging for deploying **PuppyGraph** through the **AWC Marketplace**.
 
-| Artifact | Version |
-|----------|---------|
-| Engine / Blueprint (marketplace) | `1.1.0` |
-| Helm chart | `1.0.0` |
-| Container image tag | `1.1.0` |
+## Which version to use
 
-## Directory layout
-
-| File | Role |
-|------|------|
-| `engine.yaml` | ACE Engine — Flux HelmRelease template, config schema, health checks |
-| `blueprint.yaml` | Marketplace listing — cluster sizing, K8s version placeholder |
-| `chartcatalog.yaml` | OCI Helm chart pointer |
-| `imagecatalog.yaml` | Container image pointer |
-| `role.yaml` | RBAC for ACE operator |
-| `examples/instance.yaml` | Example EngineInstance for direct testing |
-
-## Before you publish
-
-1. Mirror the **PuppyGraph Helm chart 1.0.0** and **image 1.1.0** (`linux/amd64`) to your OCI registry.
-2. Update `chartcatalog.yaml` and `imagecatalog.yaml` — replace `<REGISTRY_HOST>` and `<REGISTRY_NAMESPACE>`.
-3. Set `blueprint.yaml` `kubernetesVersion` to a version supported by your AWC environment.
-4. Validate and publish with the Cloudera `awc-marketplace` CLI:
+| Branch / tag | PuppyGraph | Helm chart | Image | Use when |
+|--------------|------------|------------|-------|----------|
+| **[`release/1.1`](https://github.com/Nijjwol23/puppygraph-ace-engine/tree/release/1.1)** · [`v1.1.0`](https://github.com/Nijjwol23/puppygraph-ace-engine/releases/tag/v1.1.0) | **1.1.0** | **1.0.0** | **1.1.0** | **Current — AWC-validated 1.x architecture** |
+| [`main`](https://github.com/Nijjwol23/puppygraph-ace-engine/tree/main) | 0.111 | 0.2.0 | 0.111 | Legacy 0.x only |
 
 ```bash
-awc-marketplace validate /path/to/this/folder
-awc-marketplace validate --blueprint /path/to/this/folder/blueprint.yaml
-
-awc-marketplace publish --force --push --version 1.1.0 \
-  --destination-registry <your-registry> \
-  --namespace <your-namespace>/awc-marketplace \
-  /path/to/this/folder
-
-awc-marketplace publish --force --push --version 1.1.0 \
-  --destination-registry <your-registry> \
-  --namespace <your-namespace>/awc-marketplace \
-  --blueprint /path/to/this/folder/blueprint.yaml
+# Recommended for new AWC deployments
+git clone -b release/1.1 https://github.com/Nijjwol23/puppygraph-ace-engine.git
+cd puppygraph-ace-engine
 ```
 
-5. Restart AWC console (or wait for marketplace sync) and deploy from the Marketplace UI.
+See the [release/1.1 README](https://github.com/Nijjwol23/puppygraph-ace-engine/blob/release/1.1/README.md) for publish steps, sizing, and runbooks.
 
-## Architecture (1.x)
+## What this repo contains
 
-PuppyGraph 1.x on AWC deploys **controlplane + leader + compute** pods (not the 0.x cluster-proxy layout). The UI is exposed via Gateway API HTTPRoute to the controlplane service on port 8081.
+ACE `Engine`, `Blueprint`, `ChartCatalog`, `ImageCatalog`, and RBAC YAML that wrap the upstream [PuppyGraph Helm chart](https://puppygraph.github.io/puppygraph-helm-chart/) for Flux-based deploy on AWC workload clusters.
 
-## Worker sizing
-
-Blueprint minimum: **16 CPU / 64Gi** per worker node. Smaller instance types may leave compute pods `Pending`.
-
-## Connect to Iceberg
-
-After deploy, configure an **Apache Iceberg** catalog in the PuppyGraph UI (Iceberg REST → Cloudera catalog or Apache Polaris). No changes to this ACE engine bundle are required for catalog connectivity.
+For AWC marketplace publishing and test environments, coordinate with your Cloudera AWC integration contact.

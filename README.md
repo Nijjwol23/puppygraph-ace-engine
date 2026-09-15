@@ -1,91 +1,68 @@
-# PuppyGraph ACE Engine for Cloudera Anywhere Cloud (AWC)
+# PuppyGraph ACE Engine for Cloudera Anywhere Cloud (AWC) — v1.1
 
-This folder contains the **ACE (Anywhere Cloud Ecosystem) plugin** that packages PuppyGraph for deployment through the **AWC Marketplace**. It was developed and validated on AWC 0.2.x in June 2026.
+ACE plugin that packages **PuppyGraph 1.x** for deployment through the **AWC Marketplace**.
+Wraps the official Helm chart from [puppygraph-helm-chart](https://puppygraph.github.io/puppygraph-helm-chart/).
 
-**Current packaged versions in this tree:**
+**Branch:** `release/1.1` · **Tag:** `v1.1.0`
 
-| Artifact | Version in this repo |
-|----------|----------------------|
-| Engine / Blueprint (marketplace) | `0.2.0` |
-| Helm chart | `0.2.0` |
-| Container image tag | `0.111` |
+## Validated versions
 
-> **Action requested:** PuppyGraph **1.0** was released recently. Please review these specs against 1.0 chart values, image tags, resource requirements, and product descriptions. See [REVIEW-CHECKLIST.md](./REVIEW-CHECKLIST.md).
+| Artifact | Version |
+|----------|---------|
+| Marketplace engine / blueprint | `1.1.0` |
+| Upstream Helm chart | `1.0.0` (`puppygraph/puppygraph`) |
+| Container image tag | `1.1.0` |
+| Architecture | controlplane + leader + compute (PuppyGraph 1.x) |
 
----
+Validated on AWC sandbox (`a26811`) — workload cluster `puppygraphv13`, Jul 2026.
 
-## What this is (and is not)
+> **Legacy 0.x plugin:** see the [`main`](https://github.com/Nijjwol23/puppygraph-ace-engine/tree/main) branch (chart `0.2.0`, image `0.111`).
 
-| This repo | Not included |
-|-----------|----------------|
-| ACE `Engine`, `Blueprint`, catalogs, RBAC | Cloudera-internal runbooks, kubeconfigs, or registry credentials |
-| How PuppyGraph is installed **on AWC** | General PuppyGraph product documentation |
-| Marketplace-facing metadata and deploy templates | AWC platform install / Taikun provisioning |
+## What this is
 
----
+| Included | Not included |
+|----------|--------------|
+| ACE `Engine`, `Blueprint`, catalogs, RBAC | Cloudera-internal kubeconfigs or registry credentials |
+| Flux `HelmRelease` deploy template | AWC platform / Taikun install |
+| Operational runbooks | General PuppyGraph product docs |
 
-## How it fits in AWC
+## Quick start
 
-```text
-Partner publishes ACE bundle (OCI)
-        ↓
-AWC Console syncs marketplace → user selects "PuppyGraph"
-        ↓
-Deploy job: Taikun cluster + platform bootstrap (cert-manager, istio, ACE operator)
-        ↓
-EngineInstance created → ACE operator renders Flux HelmRelease + HTTPRoute
-        ↓
-PuppyGraph leader/compute pods + UI via AWC gateway
+```bash
+git clone -b release/1.1 https://github.com/Nijjwol23/puppygraph-ace-engine.git
+cd puppygraph-ace-engine
 ```
 
-**Detailed file-by-file guide:** [ACE-ENGINE-CONFIG-GUIDE.md](./ACE-ENGINE-CONFIG-GUIDE.md)
+1. Mirror **Helm chart** (`puppygraph-1.0.0.tgz` or upstream `1.0.0`) and **image** (`1.1.0`, `linux/amd64`) to your OCI registry.
+2. Edit `chartcatalog.yaml` and `imagecatalog.yaml` — replace `<REGISTRY_HOST>` and `<REGISTRY_NAMESPACE>`.
+3. Set exact `kubernetesVersion` in `blueprint.yaml` for your Taikun cluster.
+4. Publish with `awc-marketplace publish` — see [RUNBOOK.md](./RUNBOOK.md).
 
----
-
-## Directory layout
-
-| File | ACE kind | Role |
-|------|----------|------|
-| `engine.yaml` | `Engine` | Runtime plugin: config schema, deploy template, health checks |
-| `blueprint.yaml` | `Blueprint` | Marketplace listing: display name, cluster sizing, K8s version |
-| `chartcatalog.yaml` | `ChartCatalog` | Pointer to OCI Helm chart |
-| `imagecatalog.yaml` | `ImageCatalog` | Pointer to container image |
-| `role.yaml` | RBAC | Permissions for ACE operator to apply PuppyGraph resources |
-| `examples/instance.yaml` | `EngineInstance` | Example direct install (non-UI testing) |
-
----
-
-## Before you publish to a registry
-
-1. Mirror **Helm chart** and **container image** to your OCI registry (`linux/amd64` for typical cloud Kubernetes workers).
-2. Update `chartcatalog.yaml` and `imagecatalog.yaml` with real `registry` / `repository` / `version` / `tag`.
-3. Set `blueprint.yaml` `kubernetesVersion` per your AWC environment. The ACE Technical Preview doc uses semver ranges (e.g. `>= 1.24.0`); for marketplace deploy on current AWC builds, Cloudera will specify the supported **exact** version (e.g. `v1.35.0`).
-4. Align `versionMatrix`, `versionCatalog`, and catalog metadata when bumping to **1.0**.
-5. Publish with Cloudera `awc-marketplace` CLI (engine + blueprint) — your AWC contact can provide access and target registry paths.
-
----
-
-## Validation notes from first AWC integration (0.2.0 / image 0.111)
-
-These are **integration findings** for your review when moving to 1.0:
-
-- **Worker sizing:** Blueprint requests **16 CPU / 64Gi** per node minimum (chart pod requests). Smaller instance types leave pods `Pending`.
-- **Image architecture:** Images must be **amd64** for AWS workers; arm64 images fail with `exec format error`.
-- **Config mapping:** `engine.yaml` maps `configSchema` fields into Helm values and PuppyGraph env vars (`LEADER_NODE_COUNT`, `COMPUTE_NODE_COUNT`, `DATAACCESS_DATA_REPLICATIONNUM`, `PRIORITY_IP_CIDR`).
-- **External URL:** UI exposed at `https://puppygraph-<namespace>.apps.<cluster-domain>` via Gateway API `HTTPRoute` to the chart's cluster-proxy service (port 8081).
-- **Health check:** EngineInstance readiness follows Flux `HelmRelease` Ready condition.
-
----
-
-## Documents in this package
+## Docs
 
 | Document | Purpose |
 |----------|---------|
-| [ACE-ENGINE-CONFIG-GUIDE.md](./ACE-ENGINE-CONFIG-GUIDE.md) | Explains each YAML file and AWC runtime behavior |
-| [REVIEW-CHECKLIST.md](./REVIEW-CHECKLIST.md) | Structured review ask for PuppyGraph 1.0 alignment |
+| [RUNBOOK.md](./RUNBOOK.md) | Marketplace publish, AWC deploy, troubleshooting |
+| [DEPLOYMENT-COMMANDS.md](./DEPLOYMENT-COMMANDS.md) | Command log from validated sandbox deploys |
+| [TAIKUN-WORKLOAD-EXTERNAL-DNS-GAP.md](./TAIKUN-WORKLOAD-EXTERNAL-DNS-GAP.md) | external-dns / Route53 gap on new workload clusters |
 
----
+## Component summary
 
-## Contact
+| Aspect | Detail |
+|--------|--------|
+| Engine name | `puppygraph-plugin` |
+| Blueprint | `puppygraph` |
+| UI URL | `https://puppygraph-<namespace>.apps.<cluster-domain>` |
+| Backend service (1.x) | `<name>-controlplane-service:8081` |
+
+## Minimum sizing (dev)
+
+| Tier | CPU | Memory |
+|------|-----|--------|
+| Worker node (minimum) | 8 vCPU | 32 GiB |
+| Worker node (recommended) | 16 vCPU | 64 GiB |
+| Leader pod | 2 | 8 GiB |
+| Compute pod | 6 | 24 GiB |
+| PVC | — | 200 GiB |
 
 For AWC marketplace publishing and test environments, coordinate with your Cloudera AWC integration contact.

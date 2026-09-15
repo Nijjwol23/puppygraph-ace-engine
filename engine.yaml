@@ -1,4 +1,4 @@
-apiVersion: ecosystem.awc.cloudera.com/v1alpha9
+apiVersion: ecosystem.awc.cloudera.com/v1alpha10
 kind: Engine
 metadata:
   name: puppygraph-plugin
@@ -6,13 +6,9 @@ metadata:
     ecosystem.awc.cloudera.com/requires-embedded-registry: "true"
 spec:
   displayName: "PuppyGraph"
-  description: "PuppyGraph graph query engine deployed via Flux HelmRelease."
-  versionCatalog:
-  - displayName: "0.2.0"
-    imageCatalog: puppygraph-images-0-2-0
-    chartCatalog: puppygraph-charts-0-2-0
-    metadata:
-      buildVersion: "0.2.0"
+  description: "PuppyGraph 1.x graph query engine deployed via Flux HelmRelease."
+  imageCatalog: puppygraph-images-1-1-0
+  chartCatalog: puppygraph-charts-1-0-0
   provides:
   - name: puppygraphUi
     capability: landing-page
@@ -21,10 +17,15 @@ spec:
   - name: endpoint
     capability: endpoint
     value: |
-      url: "http://{{ .Metadata.Name }}-cluster-proxy.{{ .Metadata.Namespace }}.svc.cluster.local:8081"
+      url: "http://{{ .Metadata.Name }}-controlplane-service.{{ .Metadata.Namespace }}.svc.cluster.local:8081"
   configSchema:
     type: object
     properties:
+      controlplaneReplicas:
+        type: integer
+        default: 1
+        minimum: 1
+        description: "Number of PuppyGraph controlplane pods"
       leaderReplicas:
         type: integer
         default: 1
@@ -35,11 +36,6 @@ spec:
         default: 1
         minimum: 1
         description: "Number of PuppyGraph compute pods"
-      dataReplicationNum:
-        type: integer
-        default: 1
-        minimum: 1
-        description: "PuppyGraph metadata replication factor (must be <= computeReplicas)"
       storageSize:
         type: string
         default: "200Gi"
@@ -81,25 +77,37 @@ spec:
     data:
       values.yaml: |
         nameOverride: {{ .Metadata.Name | quote }}
+        controlplane:
+          replicas: {{ .Config.controlplaneReplicas }}
         leader:
           replicas: {{ .Config.leaderReplicas }}
+          resources:
+            requests:
+              cpu: "2"
+              memory: "8Gi"
+            limits:
+              memory: "8Gi"
         compute:
           replicas: {{ .Config.computeReplicas }}
+          resources:
+            requests:
+              cpu: "6"
+              memory: "24Gi"
+            limits:
+              memory: "24Gi"
         storage:
           size: {{ .Config.storageSize | quote }}
         env:
           common:
             PRIORITY_IP_CIDR: {{ .Config.priorityIpCidr | quote }}
-          leader:
-            LEADER_NODE_COUNT: {{ .Config.leaderReplicas | quote }}
-            COMPUTE_NODE_COUNT: {{ .Config.computeReplicas | quote }}
-            DATAACCESS_DATA_REPLICATIONNUM: {{ .Config.dataReplicationNum | quote }}
         secrets:
           create: true
           PUPPYGRAPH_USERNAME: {{ .Config.username | quote }}
           PUPPYGRAPH_PASSWORD: {{ .Config.password | quote }}
         service:
-          proxy:
+          controlplane:
+            type: ClusterIP
+          query:
             type: ClusterIP
     ---
     apiVersion: helm.toolkit.fluxcd.io/v2
@@ -160,7 +168,7 @@ spec:
           backendRefs:
             - group: ""
               kind: Service
-              name: {{ .Metadata.Name }}-cluster-proxy
+              name: {{ .Metadata.Name }}-controlplane-service
               port: 8081
   healthChecks:
   - resource:
